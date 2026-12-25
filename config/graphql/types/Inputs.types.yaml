@@ -1,0 +1,43 @@
+RegisterInput:
+    type: input-object
+    config:
+        fields:
+            email: { type: "String!" }
+            password: { type: "String!", description: "8 caractères minimum" }
+            fullName: { type: "String!" }
+
+TripPlanInput:
+    type: input-object
+    config:
+        fields:
+            country: { type: "String!" }
+            days: { type: "Int!", description: "Entre 1 et 21" }
+            budget: { type: "Float!" }
+            currency: { type: "String", defaultValue: "EUR" }
+            interests: { type: "[String!]" }
+            startingPoint: { type: "String" }
+            language: { type: "String", description: "en | fr : langue du contenu généré" }
+
+UpdateTripInput:
+    type: input-object
+    config:
+        fields:
+            title: { type: "String" }
+            status: { type: "String", description: "planned | ongoing | completed" }
+
+SendMessageInput:
+    type: input-object
+    config:
+        fields:
+            conversationId: { type: "ID", description: "Omettre pour démarrer une nouvelle conversation" }
+            message: { type: "String!" }
+
+RecommendInput:
+    type: input-object
+    config:
+        fields:
+            interests: { type: "[String!]!" }
+            budget: { type: "Float" }
+            season: { type: "String" }
+            limit: { type: "Int", defaultValue: 4 }
+            language: { type: "String", description: "en | fr : langue du contenu généré" }

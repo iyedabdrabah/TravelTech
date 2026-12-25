@@ -1,0 +1,26 @@
+security:
+    enable_authenticator_manager: true
+
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: email
+
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+        main:
+            pattern: ^/
+            stateless: true
+            provider: app_user_provider
+            # Valide le header "Authorization: Bearer <token>" quand il est présent.
+            # register/login restent publics ; les autres résolveurs exigent un
+            # utilisateur connecté (voir App\Service\CurrentUser).
+            jwt: ~
+
+    access_control: []

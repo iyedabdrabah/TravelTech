@@ -1,0 +1,56 @@
+Mutation:
+    type: object
+    config:
+        description: "Écriture des données TravelTech"
+        fields:
+            register:
+                type: "AuthPayload!"
+                description: "Créer un compte (public)"
+                args:
+                    input: { type: "RegisterInput!" }
+                resolve: "@=mutation('register', [args])"
+            login:
+                type: "AuthPayload!"
+                description: "Se connecter et recevoir un JWT (public)"
+                args:
+                    email: { type: "String!" }
+                    password: { type: "String!" }
+                resolve: "@=mutation('login', [args])"
+            createTripPlan:
+                type: "Trip!"
+                description: "Générer avec l'IA un programme de voyage et le sauvegarder"
+                args:
+                    input: { type: "TripPlanInput!" }
+                resolve: "@=mutation('create_trip_plan', [args])"
+            updateTrip:
+                type: "Trip!"
+                args:
+                    id: { type: "ID!" }
+                    input: { type: "UpdateTripInput!" }
+                resolve: "@=mutation('update_trip', [args])"
+            deleteTrip:
+                type: "Boolean!"
+                args:
+                    id: { type: "ID!" }
+                resolve: "@=mutation('delete_trip', [args])"
+            sendMessage:
+                type: "ChatMessage!"
+                description: "Envoyer un message au chatbot ; retourne la réponse de l'assistant"
+                args:
+                    input: { type: "SendMessageInput!" }
+                resolve: "@=mutation('send_message', [args])"
+            deleteConversation:
+                type: "Boolean!"
+                args:
+                    id: { type: "ID!" }
+                resolve: "@=mutation('delete_conversation', [args])"
+            saveDestination:
+                type: "SavedDestination!"
+                args:
+                    destinationId: { type: "ID!" }
+                resolve: "@=mutation('save_destination', [args])"
+            removeSavedDestination:
+                type: "Boolean!"
+                args:
+                    destinationId: { type: "ID!" }
+                resolve: "@=mutation('remove_saved_destination', [args])"

@@ -1,0 +1,87 @@
+# Endpoint : POST http://127.0.0.1:8000/graphql  (Content-Type: application/json)
+# Header pour les opérations protégées : Authorization: Bearer <token>
+
+# ---------- 1. Auth ----------
+mutation Register {
+  register(input: { email: "test@example.com", password: "Passw0rd!", fullName: "Test User" }) {
+    token
+    user { id email fullName }
+  }
+}
+
+mutation Login {
+  login(email: "demo@traveltech.tn", password: "Demo1234!") {
+    token
+    user { id fullName }
+  }
+}
+
+query Me {
+  me { id email fullName createdAt }
+}
+
+# ---------- 2. Chatbot ----------
+# Première question (nouvelle conversation)
+mutation Chat {
+  sendMessage(input: { message: "Quel est le meilleur moment pour visiter la Turquie ?" }) {
+    content
+    conversation { id }
+  }
+}
+
+# Suite de la conversation
+mutation ChatFollowUp {
+  sendMessage(input: { conversationId: 1, message: "Et pour un budget de 1500 € ?" }) {
+    content
+  }
+}
+
+query Conversations {
+  conversations { id title messages { role content } }
+}
+
+# ---------- 3. Planificateur de voyage ----------
+mutation PlanTrip {
+  createTripPlan(input: {
+    country: "Turquie", days: 7, budget: 1500, currency: "EUR",
+    interests: ["nature", "histoire"]
+  }) {
+    id title estimatedTotal withinBudget tips
+    itinerary {
+      summary
+      days { dayNumber title location description activities estimatedCost }
+    }
+  }
+}
+
+# ---------- 4. Mes voyages ----------
+query MyTrips {
+  trips { id title country days budget estimatedTotal status }
+}
+
+mutation UpdateTrip {
+  updateTrip(id: 1, input: { status: "ongoing" }) { id status }
+}
+
+mutation DeleteTrip {
+  deleteTrip(id: 1)
+}
+
+# ---------- 5. Destinations ----------
+query Search {
+  destinations(search: "tur") { id name country averageDailyCost tags }
+}
+
+query Recommend {
+  recommendDestinations(input: { interests: ["plage", "culture"], budget: 1000, limit: 3 }) {
+    id name country description bestSeason averageDailyCost tags
+  }
+}
+
+mutation SaveDestination {
+  saveDestination(destinationId: 1) { id destination { name country } }
+}
+
+query Saved {
+  savedDestinations { id savedAt destination { name country } }
+}

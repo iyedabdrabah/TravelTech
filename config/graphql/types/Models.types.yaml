@@ -1,0 +1,104 @@
+User:
+    type: object
+    config:
+        fields:
+            id: { type: "ID!" }
+            email: { type: "String!" }
+            fullName: { type: "String!" }
+            createdAt:
+                type: "String!"
+                resolve: "@=value.getCreatedAt().format('c')"
+
+AuthPayload:
+    type: object
+    config:
+        fields:
+            token: { type: "String!" }
+            user: { type: "User!" }
+
+Destination:
+    type: object
+    config:
+        fields:
+            id: { type: "ID!" }
+            name: { type: "String!" }
+            country: { type: "String!" }
+            description: { type: "String" }
+            bestSeason: { type: "String" }
+            averageDailyCost: { type: "Float" }
+            tags: { type: "[String!]!" }
+
+SavedDestination:
+    type: object
+    config:
+        fields:
+            id: { type: "ID!" }
+            destination: { type: "Destination!" }
+            savedAt:
+                type: "String!"
+                resolve: "@=value.getSavedAt().format('c')"
+
+Trip:
+    type: object
+    config:
+        fields:
+            id: { type: "ID!" }
+            title: { type: "String!" }
+            country: { type: "String!" }
+            days: { type: "Int!" }
+            budget: { type: "Float!" }
+            currency: { type: "String!" }
+            interests: { type: "[String!]!" }
+            estimatedTotal: { type: "Float!" }
+            withinBudget:
+                type: "Boolean!"
+                resolve: "@=value.isWithinBudget()"
+            tips: { type: "[String!]!" }
+            status: { type: "String!" }
+            createdAt:
+                type: "String!"
+                resolve: "@=value.getCreatedAt().format('c')"
+            itinerary: { type: "Itinerary" }
+
+Itinerary:
+    type: object
+    config:
+        fields:
+            id: { type: "ID!" }
+            summary: { type: "String" }
+            days: { type: "[ItineraryDay!]!" }
+
+ItineraryDay:
+    type: object
+    config:
+        fields:
+            id: { type: "ID!" }
+            dayNumber: { type: "Int!" }
+            title: { type: "String!" }
+            location: { type: "String" }
+            description: { type: "String" }
+            activities: { type: "[String!]!" }
+            estimatedCost: { type: "Float!" }
+
+ChatConversation:
+    type: object
+    config:
+        fields:
+            id: { type: "ID!" }
+            title: { type: "String!" }
+            createdAt:
+                type: "String!"
+                resolve: "@=value.getCreatedAt().format('c')"
+            messages: { type: "[ChatMessage!]!" }
+
+ChatMessage:
+    type: object
+    config:
+        fields:
+            id: { type: "ID!" }
+            role: { type: "String!", description: "user | assistant" }
+            content: { type: "String!" }
+            createdAt:
+                type: "String!"
+                resolve: "@=value.getCreatedAt().format('c')"
+            conversation: { type: "ChatConversation!" }

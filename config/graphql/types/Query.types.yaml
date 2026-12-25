@@ -1,0 +1,41 @@
+Query:
+    type: object
+    config:
+        description: "Lecture des données TravelTech (JWT requis sauf mention contraire)"
+        fields:
+            me:
+                type: "User!"
+                description: "Utilisateur connecté"
+                resolve: "@=resolver('me')"
+            trips:
+                type: "[Trip!]!"
+                description: "Mes voyages"
+                resolve: "@=resolver('trips')"
+            trip:
+                type: "Trip!"
+                args:
+                    id: { type: "ID!" }
+                resolve: "@=resolver('trip', [args])"
+            conversations:
+                type: "[ChatConversation!]!"
+                resolve: "@=resolver('conversations')"
+            conversation:
+                type: "ChatConversation!"
+                args:
+                    id: { type: "ID!" }
+                resolve: "@=resolver('conversation', [args])"
+            destinations:
+                type: "[Destination!]!"
+                description: "Catalogue des destinations (recherche par nom ou pays)"
+                args:
+                    search: { type: "String" }
+                resolve: "@=resolver('destinations', [args])"
+            recommendDestinations:
+                type: "[Destination!]!"
+                description: "Recommandations de destinations générées par l'IA selon les centres d'intérêt"
+                args:
+                    input: { type: "RecommendInput!" }
+                resolve: "@=resolver('recommendDestinations', [args])"
+            savedDestinations:
+                type: "[SavedDestination!]!"
+                resolve: "@=resolver('savedDestinations')"

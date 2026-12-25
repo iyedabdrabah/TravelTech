@@ -1,0 +1,23 @@
+parameters:
+    # Valeur par défaut si AI_BASE_URL n'est pas défini (Ollama en local)
+    env(AI_BASE_URL): 'http://localhost:11434/v1'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            string $aiProvider: '%env(AI_PROVIDER)%'
+            string $aiApiKey: '%env(AI_API_KEY)%'
+            string $aiModel: '%env(AI_MODEL)%'
+            string $aiBaseUrl: '%env(AI_BASE_URL)%'
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    # Choix du provider IA (anthropic | local | mock) selon AI_PROVIDER
+    App\Service\Ai\AiClientInterface:
+        factory: ['@App\Service\Ai\AiClientFactory', 'create']

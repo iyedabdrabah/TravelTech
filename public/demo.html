@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TravelTech – Démo GraphQL</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2330; --muted:#667085; --brand:#0b6bcb; --line:#e3e6eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--brand); color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
+  main { max-width:960px; margin:20px auto; padding:0 16px; display:grid; gap:16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  h2 { margin:0 0 10px; font-size:17px; }
+  input, button { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }
+  button { background:var(--brand); color:#fff; border:0; cursor:pointer; }
+  button.secondary { background:#eef2f7; color:var(--ink); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .row input { flex:1; min-width:120px; }
+  .msg { padding:8px 10px; border-radius:8px; margin:6px 0; white-space:pre-wrap; }
+  .user { background:#e8f1fb; } .assistant { background:#f1f3f5; }
+  .day { border-top:1px solid var(--line); padding:8px 0; }
+  .muted { color:var(--muted); font-size:13px; }
+  .err { color:#b42318; }
+</style>
+</head>
+<body>
+<header><strong>✈️ TravelTech – AI Travel Assistant</strong><span id="who" class="muted" style="color:#dbe9fb">Non connecté</span></header>
+<main>
+  <section>
+    <h2>1. Connexion</h2>
+    <div class="row">
+      <input id="email" placeholder="Email" value="demo@traveltech.tn">
+      <input id="password" type="password" placeholder="Mot de passe" value="Demo1234!">
+      <button onclick="login()">Se connecter</button>
+      <button class="secondary" onclick="register()">Créer un compte</button>
+    </div>
+    <div id="authMsg" class="muted">Compte démo (après chargement des fixtures) : demo@traveltech.tn / Demo1234!</div>
+  </section>
+
+  <section>
+    <h2>2. Chatbot voyage</h2>
+    <div id="chat"></div>
+    <div class="row">
+      <input id="chatInput" placeholder="Ex : Quel est le meilleur moment pour visiter la Turquie ?" onkeydown="if(event.key==='Enter')send()">
+      <button onclick="send()">Envoyer</button>
+      <button class="secondary" onclick="newConv()">Nouvelle conversation</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Planifier un voyage</h2>
+    <div class="row">
+      <input id="country" placeholder="Pays" value="Turquie">
+      <input id="days" type="number" min="1" max="21" value="5" style="max-width:90px">
+      <input id="budget" type="number" value="1500" style="max-width:110px">
+      <input id="interests" placeholder="Centres d'intérêt (séparés par des virgules)" value="nature, histoire">
+      <button onclick="plan()">Générer</button>
+    </div>
+    <div id="planOut"></div>
+  </section>
+
+  <section>
+    <h2>4. Mes voyages</h2>
+    <div class="row"><button class="secondary" onclick="loadTrips()">Rafraîchir</button></div>
+    <div id="trips"></div>
+  </section>
+
+  <section>
+    <h2>5. Recommandations de destinations</h2>
+    <div class="row">
+      <input id="recoInterests" placeholder="Centres d'intérêt" value="plage, culture">
+      <button onclick="reco()">Recommander</button>
+    </div>
+    <div id="recoOut"></div>
+  </section>
+</main>
+
+<script>
+const ENDPOINT = '/graphql';
+let token = localStorage.getItem('tt_token') || '';
+let conversationId = null;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+
+async function gql(query, variables = {}) {
+  const res = await fetch(ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: JSON.stringify({ query, variables }),
+  });
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors.map(e => e.message).join(' | '));
+  return json.data;
+}
+
+function setUser(p) {
+  token = p.token; localStorage.setItem('tt_token', token);
+  $('who').textContent = p.user.fullName + ' (' + p.user.email + ')';
+  $('authMsg').innerHTML = '<span class="muted">Connecté ✔</span>';
+  loadTrips();
+}
+
+async function login() {
+  try {
+    const d = await gql(`mutation($e:String!,$p:String!){ login(email:$e,password:$p){ token user{ fullName email } } }`,
+      { e: $('email').value, p: $('password').value });
+    setUser(d.login);
+  } catch (e) { $('authMsg').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+}
+
+async function register() {
+  try {
+    const d = await gql(`mutation($i:RegisterInput!){ register(input:$i){ token user{ fullName email } } }`,
+      { i: { email: $('email').value, password: $('password').value, fullName: $('email').value.split('@')[0] } });
+    setUser(d.register);
+  } catch (e) { $('authMsg').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+}
+
+function addMsg(role, text) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + role; div.textContent = text;
+  $('chat').appendChild(div);
+}
+
+function newConv() { conversationId = null; $('chat').innerHTML = ''; }
+
+async function send() {
+  const text = $('chatInput').value.trim(); if (!text) return;
+  $('chatInput').value = ''; addMsg('user', text);
+  try {
+    const d = await gql(`mutation($i:SendMessageInput!){ sendMessage(input:$i){ content conversation{ id } } }`,
+      { i: { message: text, conversationId } });
+    conversationId = d.sendMessage.conversation.id;
+    addMsg('assistant', d.sendMessage.content);
+  } catch (e) { addMsg('assistant', '⚠️ ' + e.message); }
+}
+
+function renderTrip(t) {
+  const days = (t.itinerary?.days || []).map(d =>
+    `<div class="day"><strong>Jour ${d.dayNumber} – ${esc(d.title)}</strong> <span class="muted">(${esc(d.location)} · ~${d.estimatedCost} ${esc(t.currency)})</span>
+     <div>${esc(d.description)}</div><ul>${d.activities.map(a => '<li>' + esc(a) + '</li>').join('')}</ul></div>`).join('');
+  return `<div style="margin-bottom:14px"><h3 style="margin:4px 0">${esc(t.title)}</h3>
+    <div class="muted">${esc(t.country)} · ${t.days} jours · budget ${t.budget} ${esc(t.currency)} · estimé ${t.estimatedTotal} ${esc(t.currency)}
+    ${t.withinBudget ? '✅ dans le budget' : '⚠️ dépasse le budget'} · statut : ${esc(t.status)}</div>
+    <p>${esc(t.itinerary?.summary)}</p>${days}
+    <div class="muted">Conseils : ${t.tips.map(esc).join(' • ')}</div>
+    <div class="row" style="margin-top:6px"><button class="secondary" onclick="delTrip(${t.id})">Supprimer</button></div></div>`;
+}
+
+const TRIP_FIELDS = `id title country days budget currency estimatedTotal withinBudget tips status
+  itinerary{ summary days{ dayNumber title location description activities estimatedCost } }`;
+
+async function plan() {
+  $('planOut').textContent = 'Génération en cours…';
+  try {
+    const interests = $('interests').value.split(',').map(s => s.trim()).filter(Boolean);
+    const d = await gql(`mutation($i:TripPlanInput!){ createTripPlan(input:$i){ ${TRIP_FIELDS} } }`,
+      { i: { country: $('country').value, days: +$('days').value, budget: +$('budget').value, interests } });
+    $('planOut').innerHTML = renderTrip(d.createTripPlan);
+    loadTrips();
+  } catch (e) { $('planOut').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+}
+
+async function loadTrips() {
+  try {
+    const d = await gql(`{ trips{ ${TRIP_FIELDS} } }`);
+    $('trips').innerHTML = d.trips.length ? d.trips.map(renderTrip).join('<hr>') : '<span class="muted">Aucun voyage pour le moment.</span>';
+  } catch (e) { $('trips').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+}
+
+async function delTrip(id) {
+  try { await gql(`mutation($id:ID!){ deleteTrip(id:$id) }`, { id }); loadTrips(); }
+  catch (e) { alert(e.message); }
+}
+
+async function reco() {
+  $('recoOut').textContent = 'Recherche…';
+  try {
+    const interests = $('recoInterests').value.split(',').map(s => s.trim()).filter(Boolean);
+    const d = await gql(`query($i:RecommendInput!){ recommendDestinations(input:$i){ id name country description bestSeason averageDailyCost tags } }`,
+      { i: { interests, limit: 4 } });
+    $('recoOut').innerHTML = d.recommendDestinations.map(x =>
+      `<div class="day"><strong>${esc(x.name)}</strong>, ${esc(x.country)} <span class="muted">(~${x.averageDailyCost} €/jour · ${esc(x.bestSeason)})</span>
+       <div>${esc(x.description)}</div>
+       <button class="secondary" onclick="saveDest(${x.id})">❤ Sauvegarder</button></div>`).join('');
+  } catch (e) { $('recoOut').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+}
+
+async function saveDest(id) {
+  try { await gql(`mutation($id:ID!){ saveDestination(destinationId:$id){ id } }`, { id }); alert('Destination sauvegardée'); }
+  catch (e) { alert(e.message); }
+}
+
+if (token) loadTrips();
+</script>
+</body>
+</html>
